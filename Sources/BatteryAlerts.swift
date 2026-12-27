@@ -2,13 +2,11 @@ import SwiftUI
 import Combine
 import UserNotifications
 
-// Raw steps run backwards: 1 full, 7 empty. Percentages are estimates.
+// Raw steps run backwards: 1 full, 7 empty. Display 1 low to 7 full.
 enum ChargeStep {
-    // Approximate display labels, indexed by raw step minus one.
-    static let estimates = [100, 80, 70, 50, 30, 10, 0]
     static func label(_ step: Int?) -> String {
         guard let step, (1...7).contains(step) else { return "—" }
-        return "~\(estimates[step - 1])%"
+        return "\(8 - step)/7"
     }
 }
 
@@ -105,9 +103,9 @@ struct BatteryAlertControls: View {
                     .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
             if alerts.enabled {
-                threshold("Low Battery", icon: "battery.25", step: $alerts.low, range: 1...4)
-                threshold("Unplug Reminder", icon: "bolt.fill", step: $alerts.high, range: (alerts.low == 3 ? 5.0 : 4.0)...6)
-                Text("Estimated levels only. Charging stays on.")
+                threshold("Low Battery", icon: "battery.25", step: $alerts.low, range: 1...6)
+                threshold("Unplug Reminder", icon: "bolt.fill", step: $alerts.high, range: 2...7)
+                Text("1 = low · 7 = full · Alerts only")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 10).padding(.vertical, 4)
@@ -123,11 +121,13 @@ struct BatteryAlertControls: View {
     private func threshold(_ title: String, icon: String, step: Binding<Int>,
                            range: ClosedRange<Double>) -> some View {
         let position = Binding<Double>(
-            get: { Double(7 - step.wrappedValue) },
+            get: { Double(8 - step.wrappedValue) },
             set: { value in
-                let raw = 7 - Int(value.rounded())
-                if raw == 3 && range.lowerBound == 1 && alerts.high == 3 {
-                    alerts.high = 2
+                let raw = 8 - Int(value.rounded())
+                if range.lowerBound == 1 && raw <= alerts.high {
+                    alerts.high = raw - 1
+                } else if range.lowerBound == 2 && raw >= alerts.low {
+                    alerts.low = raw + 1
                 }
                 step.wrappedValue = raw
             }
