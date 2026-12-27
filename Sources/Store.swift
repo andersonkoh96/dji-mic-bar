@@ -129,7 +129,7 @@ enum Battery {
     /// dji-mic-mo reports 1 = full … 7 = empty; 0 / nil = unknown.
     static func fraction(_ level: Int?) -> Double? {
         guard let level, (1...7).contains(level) else { return nil }
-        return Double(8 - level) / 7
+        return Double(7 - level) / 6
     }
 
     static func word(_ level: Int?) -> String {
