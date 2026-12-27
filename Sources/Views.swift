@@ -137,12 +137,23 @@ struct PopoverView: View {
 
     private var state: MicState { store.state }
 
+    // Keep a positive initial size until the intrinsic panel height is measured.
+    private var measuredHeight = SwiftUI.State<CGFloat>(initialValue: 650)
+
     var body: some View {
-        // Give MenuBarExtra a nonzero fitting height even on its first layout pass.
+        let limit = max(200, (NSScreen.main?.visibleFrame.height ?? 820) - 40)
         ScrollView(.vertical) {
             panel.fixedSize(horizontal: false, vertical: true)
+                .onGeometryChange(for: CGFloat.self) { proxy in
+                    proxy.size.height.rounded(.up)
+                } action: { height in
+                    if height.isFinite && height > 0 && height != measuredHeight.wrappedValue {
+                        measuredHeight.wrappedValue = height
+                    }
+                }
         }
-        .frame(width: 320, height: min(790, (NSScreen.main?.visibleFrame.height ?? 820) - 40))
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: 320, height: min(measuredHeight.wrappedValue, limit))
     }
 
     private var panel: some View {
