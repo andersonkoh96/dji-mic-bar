@@ -95,21 +95,45 @@ final class BatteryAlerts: ObservableObject {
 
 struct BatteryAlertControls: View {
     @ObservedObject private var alerts = BatteryAlerts.shared
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Toggle("Battery alerts", isOn: $alerts.enabled).toggleStyle(.checkbox)
-            if alerts.enabled {
-                HStack {
-                    Picker("Low", selection: $alerts.low) {
-                        ForEach(4...6, id: \.self) { Text(ChargeStep.label($0)).tag($0) }
-                    }
-                    Picker("Charged", selection: $alerts.high) {
-                        ForEach(1...3, id: \.self) { Text(ChargeStep.label($0)).tag($0) }
-                    }
-                }
-                Text("Estimates from 7 levels. Alerts only.").foregroundStyle(.secondary)
-                if !alerts.warning.isEmpty { Text(alerts.warning).foregroundStyle(.orange) }
+        SectionCard(title: "Battery") {
+            SettingRow(icon: "bell.fill", title: "Battery Alerts", value: "", on: alerts.enabled) {
+                Toggle("Battery Alerts", isOn: $alerts.enabled)
+                    .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
-        }.font(.caption).controlSize(.small)
+            if alerts.enabled {
+                threshold("Low Battery", icon: "battery.25", step: $alerts.low, range: 1...3)
+                threshold("Unplug Reminder", icon: "bolt.fill", step: $alerts.high, range: 4...6)
+                Text("Estimated levels only. Charging stays on.")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10).padding(.vertical, 4)
+                if !alerts.warning.isEmpty {
+                    Text(alerts.warning).font(.caption).foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true).padding(8)
+                }
+            }
+        }
+    }
+
+    // The receiver counts down from 7 to 1 as the battery fills.
+    private func threshold(_ title: String, icon: String, step: Binding<Int>,
+                           range: ClosedRange<Double>) -> some View {
+        let position = Binding<Double>(
+            get: { Double(7 - step.wrappedValue) },
+            set: { step.wrappedValue = 7 - Int($0.rounded()) }
+        )
+        return SettingRow(icon: icon, title: title, value: "", on: true) {
+            HStack(spacing: 4) {
+                Slider(value: position, in: range, step: 1)
+                    .controlSize(.small).frame(width: 78)
+                    .accessibilityLabel(Text(title))
+                    .accessibilityValue(Text(ChargeStep.label(step.wrappedValue)))
+                Text(ChargeStep.label(step.wrappedValue))
+                    .font(.system(size: 11).monospacedDigit())
+                    .frame(width: 42, alignment: .trailing)
+            }
+        }
     }
 }
