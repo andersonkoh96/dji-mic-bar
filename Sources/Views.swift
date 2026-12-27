@@ -251,7 +251,6 @@ struct PopoverView: View {
                 .font(.system(size: 10))
                 .textSelection(.enabled)
             }
-            BatteryAlertControls()
             HStack {
                 LoginToggle()
                 Spacer()
