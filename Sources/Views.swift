@@ -167,7 +167,10 @@ struct PopoverView: View {
                     boolRow(icon: "square.on.square", title: "Safety Track", current: rx.safetyTrack) { .safetyTrack($0) }
                 }
             }
-            if showsFooterControls { footer }
+            if showsFooterControls {
+                BatteryAlertControls()
+                footer
+            }
         }
         .padding(14)
         .frame(width: 320)
