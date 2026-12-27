@@ -115,28 +115,12 @@ final class BatteryAlerts: ObservableObject {
     }
 }
 
-struct BatteryAlertControls: View {
-    @AppStorage("alerts.selectedDevice") private var device = "mic"
-
-    var body: some View {
-        SectionCard(title: "Battery") {
-            Picker("Device", selection: $device) {
-                Text("Mic").tag("mic")
-                Text("Receiver").tag("rx")
-            }
-            .pickerStyle(.segmented).labelsHidden().controlSize(.small)
-            .padding(.horizontal, 8).padding(.vertical, 4)
-            DeviceAlertControls(alerts: device == "rx" ? BatteryAlerts.receiver : BatteryAlerts.mic)
-                .id(device)
-        }
-    }
-}
-
-private struct DeviceAlertControls: View {
+struct DeviceAlertControls: View {
     @ObservedObject var alerts: BatteryAlerts
 
     var body: some View {
         VStack(spacing: 0) {
+            Divider().padding(.horizontal, 10).padding(.vertical, 3)
             SettingRow(icon: "bell.fill", title: "Battery Alerts", value: "", on: alerts.enabled) {
                 Toggle("Battery Alerts", isOn: $alerts.enabled)
                     .labelsHidden().toggleStyle(.switch).controlSize(.mini)
@@ -144,10 +128,6 @@ private struct DeviceAlertControls: View {
             if alerts.enabled {
                 threshold("Low Battery", icon: "battery.25", step: $alerts.low, range: 1...6)
                 threshold("Unplug Reminder", icon: "bolt.fill", step: $alerts.high, range: 2...7)
-                Text("1 = low · 7 = full · Alerts only")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 10).padding(.vertical, 4)
                 if !alerts.warning.isEmpty {
                     Text(alerts.warning).font(.caption).foregroundStyle(.orange)
                         .fixedSize(horizontal: false, vertical: true).padding(8)
