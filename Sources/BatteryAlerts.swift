@@ -28,18 +28,38 @@ struct AlertGate {
 
 @MainActor
 final class BatteryAlerts: ObservableObject {
-    static let shared = BatteryAlerts()
-    @Published var enabled = UserDefaults.standard.bool(forKey: "alerts.enabled") {
+    static let mic = BatteryAlerts(receiver: false)
+    static let receiver = BatteryAlerts(receiver: true)
+    private let isReceiver: Bool
+    private let prefix: String
+
+    private init(receiver: Bool) {
+        isReceiver = receiver
+        let key = receiver ? "alerts.rx." : "alerts.tx."
+        prefix = key
+        let defaults = UserDefaults.standard
+        func saved<T>(_ name: String, fallback: T) -> T {
+            if let value = defaults.object(forKey: key + name) as? T { return value }
+            let value = defaults.object(forKey: "alerts." + name) as? T ?? fallback
+            defaults.set(value, forKey: key + name)
+            return value
+        }
+        enabled = saved("enabled", fallback: false)
+        low = saved("low", fallback: 4)
+        high = saved("high", fallback: 2)
+    }
+
+    @Published var enabled: Bool {
         didSet {
-            UserDefaults.standard.set(enabled, forKey: "alerts.enabled")
+            UserDefaults.standard.set(enabled, forKey: prefix + "enabled")
             configure()
         }
     }
-    @Published var low = UserDefaults.standard.integer(forKey: "alerts.low") == 0 ? 4 : UserDefaults.standard.integer(forKey: "alerts.low") {
-        didSet { UserDefaults.standard.set(low, forKey: "alerts.low"); evaluate(MicStore.shared.state) }
+    @Published var low: Int {
+        didSet { UserDefaults.standard.set(low, forKey: prefix + "low"); evaluate(MicStore.shared.state) }
     }
-    @Published var high = UserDefaults.standard.integer(forKey: "alerts.high") == 0 ? 2 : UserDefaults.standard.integer(forKey: "alerts.high") {
-        didSet { UserDefaults.standard.set(high, forKey: "alerts.high"); evaluate(MicStore.shared.state) }
+    @Published var high: Int {
+        didSet { UserDefaults.standard.set(high, forKey: prefix + "high"); evaluate(MicStore.shared.state) }
     }
     @Published private(set) var warning = ""
     private var authorized = false
@@ -69,8 +89,10 @@ final class BatteryAlerts: ObservableObject {
 
     private func evaluate(_ state: MicState) {
         guard enabled, authorized, state.link == .connected else { return }
-        if let rx = state.rx {
+        if isReceiver {
+            guard let rx = state.rx else { return }
             check("RX", step: rx.batteryLevel, charging: rx.charging)
+            return
         }
         for tx in state.transmitters {
             check("TX \(tx.slot)", step: tx.batteryLevel, charging: tx.charging)
@@ -94,10 +116,27 @@ final class BatteryAlerts: ObservableObject {
 }
 
 struct BatteryAlertControls: View {
-    @ObservedObject private var alerts = BatteryAlerts.shared
+    @AppStorage("alerts.selectedDevice") private var device = "mic"
 
     var body: some View {
         SectionCard(title: "Battery") {
+            Picker("Device", selection: $device) {
+                Text("Mic").tag("mic")
+                Text("Receiver").tag("rx")
+            }
+            .pickerStyle(.segmented).labelsHidden().controlSize(.small)
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            DeviceAlertControls(alerts: device == "rx" ? BatteryAlerts.receiver : BatteryAlerts.mic)
+                .id(device)
+        }
+    }
+}
+
+private struct DeviceAlertControls: View {
+    @ObservedObject var alerts: BatteryAlerts
+
+    var body: some View {
+        VStack(spacing: 0) {
             SettingRow(icon: "bell.fill", title: "Battery Alerts", value: "", on: alerts.enabled) {
                 Toggle("Battery Alerts", isOn: $alerts.enabled)
                     .labelsHidden().toggleStyle(.switch).controlSize(.mini)
