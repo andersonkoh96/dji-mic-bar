@@ -4,9 +4,11 @@ import UserNotifications
 
 // Raw steps run backwards: 1 full, 7 empty. Percentages are estimates.
 enum ChargeStep {
+    // Approximate display labels, indexed by raw step minus one.
+    static let estimates = [100, 80, 70, 50, 30, 10, 0]
     static func label(_ step: Int?) -> String {
         guard let step, (1...7).contains(step) else { return "—" }
-        return "~\(Int((Double(7 - step) * 100 / 6).rounded()))%"
+        return "~\(estimates[step - 1])%"
     }
 }
 
@@ -103,8 +105,8 @@ struct BatteryAlertControls: View {
                     .labelsHidden().toggleStyle(.switch).controlSize(.mini)
             }
             if alerts.enabled {
-                threshold("Low Battery", icon: "battery.25", step: $alerts.low, range: 1...3)
-                threshold("Unplug Reminder", icon: "bolt.fill", step: $alerts.high, range: 4...6)
+                threshold("Low Battery", icon: "battery.25", step: $alerts.low, range: 1...4)
+                threshold("Unplug Reminder", icon: "bolt.fill", step: $alerts.high, range: (alerts.low == 3 ? 5.0 : 4.0)...6)
                 Text("Estimated levels only. Charging stays on.")
                     .font(.caption).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -122,7 +124,13 @@ struct BatteryAlertControls: View {
                            range: ClosedRange<Double>) -> some View {
         let position = Binding<Double>(
             get: { Double(7 - step.wrappedValue) },
-            set: { step.wrappedValue = 7 - Int($0.rounded()) }
+            set: { value in
+                let raw = 7 - Int(value.rounded())
+                if raw == 3 && range.lowerBound == 1 && alerts.high == 3 {
+                    alerts.high = 2
+                }
+                step.wrappedValue = raw
+            }
         )
         return SettingRow(icon: icon, title: title, value: "", on: true) {
             HStack(spacing: 4) {
