@@ -26,7 +26,10 @@ struct Main {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
-        MainActor.assumeIsolated { MicStore.shared.start() }
+        MainActor.assumeIsolated {
+            BatteryAlerts.shared.start()
+            MicStore.shared.start()
+        }
     }
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { MicStore.shared.stop() }
