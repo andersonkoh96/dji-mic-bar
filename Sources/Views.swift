@@ -209,7 +209,7 @@ struct PopoverView: View {
                 BatteryTile(icon: "djimic",
                             title: state.transmitters.count > 1 ? "Mic \(tx.slot)" : "Mic",
                             fraction: Battery.fraction(tx.batteryLevel),
-                            value: tx.charging == true ? "Charging" : Battery.word(tx.batteryLevel),
+                            value: ChargeStep.label(tx.batteryLevel),
                             color: Battery.color(tx.batteryLevel, charging: tx.charging == true),
                             charging: tx.charging == true,
                             help: tx.batteryLevel.map { "Battery step \(8 - $0) of 7" })
@@ -222,8 +222,8 @@ struct PopoverView: View {
             }
             BatteryTile(icon: "antenna.radiowaves.left.and.right", title: "Receiver",
                         fraction: Battery.fraction(state.rx?.batteryLevel),
-                        value: state.link == .searching ? "Unplugged" : (state.link == .busy ? "Busy" : "USB"),
-                        color: .green, charging: false, ring: state.link == .connected,
+                        value: state.link == .searching ? "Unplugged" : (state.link == .busy ? "Busy" : ChargeStep.label(state.rx?.batteryLevel)),
+                        color: Battery.color(state.rx?.batteryLevel, charging: state.rx?.charging == true), charging: state.rx?.charging == true, ring: state.link == .connected,
                         dimmed: state.link == .searching)
                 .frame(maxWidth: .infinity)
             BatteryTile(icon: "shippingbox.fill", title: "Case", fraction: nil,
@@ -248,6 +248,7 @@ struct PopoverView: View {
                 .font(.system(size: 10))
                 .textSelection(.enabled)
             }
+            BatteryAlertControls()
             HStack {
                 LoginToggle()
                 Spacer()
@@ -479,7 +480,11 @@ extension SettingRow where Control == Text {
 func SettingValue(_ s: String) -> Text { Text(s).font(.system(size: 12)).foregroundColor(.secondary) }
 
 struct LoginToggle: View {
-    @State private var enabled = SMAppService.mainApp.status == .enabled
+    private var enabledState = SwiftUI.State<Bool>(initialValue: SMAppService.mainApp.status == .enabled)
+    private var enabled: Bool {
+        get { enabledState.wrappedValue }
+        nonmutating set { enabledState.wrappedValue = newValue }
+    }
 
     var body: some View {
         Toggle("Open at Login", isOn: Binding(get: { enabled }, set: { new in
