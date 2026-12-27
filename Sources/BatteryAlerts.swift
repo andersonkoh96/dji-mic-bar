@@ -120,7 +120,6 @@ struct DeviceAlertControls: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Divider().padding(.horizontal, 10).padding(.vertical, 3)
             SettingRow(icon: "bell.fill", title: "Battery Alerts", value: "", on: alerts.enabled) {
                 Toggle("Battery Alerts", isOn: $alerts.enabled)
                     .labelsHidden().toggleStyle(.switch).controlSize(.mini)
