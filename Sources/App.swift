@@ -5,6 +5,28 @@ import AppKit
 struct Main {
     @MainActor static func main() {
         let args = CommandLine.arguments
+        if args.contains("--test-alerts") {
+            var gate = AlertGate()
+            func fires(_ key: String, _ level: Int?, _ charging: Bool?) -> Bool {
+                gate.shouldNotify(key, step: level, charging: charging, low: 4, high: 2)
+            }
+            precondition(!fires("TX", nil, false))
+            precondition(!fires("TX", 0, false))
+            precondition(!fires("TX", 4, nil))
+            precondition(!fires("TX", 3, false))
+            precondition(fires("TX", 4, false))
+            precondition(!fires("TX", 5, false))
+            precondition(fires("RX", 5, false))
+            precondition(!fires("TX", 3, true))
+            precondition(fires("TX", 2, true))
+            precondition(!fires("TX", 1, true))
+            precondition(!fires("TX", 1, false))
+            precondition(fires("TX", 1, true))
+            precondition(ChargeStep.label(2) == "~83%")
+            precondition(ChargeStep.label(4) == "~50%")
+            print("Battery alert checks passed")
+            return
+        }
         if args.contains("--dump") { Headless.dump(); return }
         if args.contains("--log") { Headless.log(); return }
         if let i = args.firstIndex(of: "--set"), i + 1 < args.count {
