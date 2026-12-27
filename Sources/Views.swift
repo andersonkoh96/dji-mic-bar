@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import ServiceManagement
 
 // MARK: - Menu bar glyph (rendered to a template image)
@@ -137,11 +138,11 @@ struct PopoverView: View {
     private var state: MicState { store.state }
 
     var body: some View {
-        ViewThatFits(in: .vertical) {
+        // Give MenuBarExtra a nonzero fitting height even on its first layout pass.
+        ScrollView(.vertical) {
             panel.fixedSize(horizontal: false, vertical: true)
-            ScrollView { panel }
         }
-        .frame(width: 320)
+        .frame(width: 320, height: min(790, (NSScreen.main?.visibleFrame.height ?? 820) - 40))
     }
 
     private var panel: some View {
