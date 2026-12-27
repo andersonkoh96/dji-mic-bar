@@ -22,7 +22,10 @@ struct Main {
             precondition(!fires("TX", 1, true))
             precondition(!fires("TX", 1, false))
             precondition(fires("TX", 1, true))
-            precondition(ChargeStep.label(2) == "~83%")
+            precondition((1...7).map { ChargeStep.label($0) } == ["~100%", "~80%", "~70%", "~50%", "~30%", "~10%", "~0%"])
+            precondition(!gate.shouldNotify("TX2", step: 2, charging: false, low: 3, high: 2))
+            precondition(gate.shouldNotify("TX2", step: 3, charging: false, low: 3, high: 2))
+            precondition(gate.shouldNotify("TX2", step: 2, charging: true, low: 3, high: 2))
             precondition(ChargeStep.label(4) == "~50%")
             print("Battery alert checks passed")
             return
