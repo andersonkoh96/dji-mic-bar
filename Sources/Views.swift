@@ -137,6 +137,14 @@ struct PopoverView: View {
     private var state: MicState { store.state }
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            panel.fixedSize(horizontal: false, vertical: true)
+            ScrollView { panel }
+        }
+        .frame(width: 320)
+    }
+
+    private var panel: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
             tiles
@@ -158,6 +166,7 @@ struct PopoverView: View {
                     boolRow(icon: "waveform.path.ecg", title: "Clipping Control", current: s.clippingControl) {
                         .txClippingControl($0)
                     }
+                    if showsFooterControls { DeviceAlertControls(alerts: BatteryAlerts.mic) }
                 }
             }
             if let rx = state.rx, state.link == .connected {
@@ -165,10 +174,10 @@ struct PopoverView: View {
                     channelRow(rx)
                     if rx.gain != nil { gainRow(rx) }
                     boolRow(icon: "square.on.square", title: "Safety Track", current: rx.safetyTrack) { .safetyTrack($0) }
+                    if showsFooterControls { DeviceAlertControls(alerts: BatteryAlerts.receiver) }
                 }
             }
             if showsFooterControls {
-                BatteryAlertControls()
                 footer
             }
         }
